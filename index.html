@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motorista Seguro Pro</title>
+  <meta name="theme-color" content="#081426" />
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    :root{
+      --bg:#06101c;
+      --bg2:#0b1631;
+      --card:rgba(13,24,45,.92);
+      --line:rgba(85,160,255,.18);
+      --primary:#1ea7ff;
+      --primary2:#00d9ff;
+      --danger:#ff4d6d;
+      --warn:#ffd166;
+      --ok:#32d583;
+      --text:#eef6ff;
+      --muted:#9cb4d1;
+      --shadow:0 18px 40px rgba(0,0,0,.35);
+      --radius:22px;
+    }
+
+    *{box-sizing:border-box}
+
+    html,body{
+      margin:0;
+      padding:0;
+      font-family:Arial,Helvetica,sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(0,225,255,.12), transparent 30%),
+        linear-gradient(180deg,var(--bg),var(--bg2));
+      color:var(--text);
+      min-height:100%;
+    }
+
+    .app{
+      max-width:430px;
+      margin:0 auto;
+      min-height:100vh;
+      padding-bottom:90px;
+    }
+
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter: blur(12px);
+      background:rgba(5,11,24,.78);
+      border-bottom:1px solid var(--line);
+      padding:16px 18px 14px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .logo{
+      width:48px;
+      height:48px;
+      border-radius:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+      color:#001321;
+      font-size:26px;
+      font-weight:700;
+      box-shadow:var(--shadow);
+    }
+
+    .brand h1{
+      margin:0;
+      font-size:20px;
+      line-height:1.1;
+    }
+
+    .brand p{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .screen{
+      display:none;
+      padding:16px;
+    }
+
+    .screen.active{
+      display:block;
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+      margin-bottom:16px;
+    }
+
+    .hero{
+      padding:18px;
+      border-radius:28px;
+      background:
+        linear-gradient(135deg, rgba(30,167,255,.22), rgba(0,217,255,.08)),
+        rgba(10,18,34,.92);
+      border:1px solid rgba(99,180,255,.2);
+    }
+
+    .hero h2{
+      margin:0 0 8px;
+      font-size:22px;
+    }
+
+    .hero p{
+      margin:0;
+      color:var(--muted);
+      line-height:1.5;
+      font-size:14px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+      margin-top:16px;
+    }
+
+    .mini{
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+    }
+
+    .mini h3{
+      margin:0 0 6px;
+      font-size:14px;
+      color:var(--muted);
+      font-weight:600;
+    }
+
+    .mini strong{
+      font-size:22px;
+      display:block;
+    }
+
+    .section-title{
+      margin:0 0 12px;
+      font-size:16px;
+    }
+
+    .actions{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+    }
+
+    .action-btn, .btn{
+      border:none;
+      border-radius:18px;
+      padding:14px 16px;
+      font-weight:700;
+      font-size:14px;
+      cursor:pointer;
+      transition:.2s;
+    }
+
+    .action-btn:hover, .btn:hover{
+      transform:translateY(-1px);
+    }
+
+    .primary{
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+      color:#03131f;
+    }
+
+    .secondary{
+      background:rgba(255,255,255,.05);
+      color:var(--text);
+      border:1px solid var(--line);
+    }
+
+    .danger{
+      background:linear-gradient(135deg,#ff5b76,var(--danger));
+      color:white;
+    }
+
+    .ok{
+      background:linear-gradient(135deg,#21c77a,var(--ok));
+      color:#04170d;
+    }
+
+    .warn{
+      background:linear-gradient(135deg,#ffd166,#ffbe3d);
+      color:#2b1d00;
+    }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .item{
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+    }
+
+    .item-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      margin-bottom:8px;
+    }
+
+    .item h4{
+      margin:0;
+      font-size:15px;
+    }
+
+    .item p{
+      margin:0;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.4;
+    }
+
+    .tag{
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .tag-ok{ background:rgba(50,213,131,.12); color:#7ef0b2; }
+    .tag-warn{ background:rgba(255,209,102,.12); color:#ffe08d; }
+    .tag-danger{ background:rgba(255,77,109,.12); color:#ff9bb0; }
+
+    .map-card{
+      overflow:hidden;
+      padding:0;
+    }
+
+    #map{
+      height:320px;
+      width:100%;
+      border-radius:22px;
+    }
+
+    .map-tools{
+      display:flex;
+      gap:10px;
+      padding:14px;
+      flex-wrap:wrap;
+    }
+
+    .input, textarea{
+      width:100%;
+      background:rgba(255,255,255,.04);
+      color:var(--text);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      font-size:14px;
+      outline:none;
+    }
+
+    textarea{
+      min-height:100px;
+      resize:vertical;
+    }
+
+    .field{
+      margin-bottom:12px;
+    }
+
+    .label{
+      display:block;
+      font-size:13px;
+      color:var(--muted);
+      margin:0 0 8px;
+    }
+
+    .profile-head{
+      display:flex;
+      align-items:center;
+      gap:14px;
+    }
+
+    .avatar{
+      width:76px;
+      height:76px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:30px;
+      color:#00121d;
+      font-weight:700;
+    }
+
+    .profile-head h2{
+      margin:0;
+      font-size:20px;
+    }
+
+    .profile-head p{
+      margin:5px 0 0;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .bottom-nav{
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:10px;
+      width:min(430px, calc(100% - 16px));
+      background:rgba(7,14,28,.94);
+      backdrop-filter:blur(12px);
+      border:1px solid var(--line);
+      border-radius:24px;
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      padding:8px;
+      box-shadow:var(--shadow);
+      z-index:50;
+    }
+
+    .nav-btn{
+      background:transparent;
+      border:none;
+      color:var(--muted);
+      padding:10px 6px;
+      font-size:12px;
+      border-radius:18px;
+      cursor:pointer;
+      font-weight:700;
+    }
+
+    .nav-btn.active{
+      background:rgba(30,167,255,.14);
+      color:var(--text);
+    }
+
+    .status{
+      margin-top:10px;
+      padding:12px 14px;
+      border-radius:16px;
+      font-size:13px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+    }
+
+    .pill-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:10px;
+    }
+
+    .pill{
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      font-size:12px;
+      color:var(--text);
+    }
+
+    a.share-link{
+      color:#7fdcff;
+      word-break:break-all;
+      text-decoration:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">🚗</div>
+        <div>
+          <h1>Motorista Seguro Pro</h1>
+          <p>Proteção, rota e emergência para motoristas</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="screen active" id="screen-home">
+        <div class="hero card">
+          <h2>Dirija com mais segurança</h2>
+          <p>
+            Monitore sua localização, acione emergência, visualize o mapa
+            e acompanhe seus recursos em uma interface simples.
+          </p>
+
+          <div class="grid">
+            <div class="mini">
+              <h3>Status</h3>
+              <strong id="statusText">Ativo</strong>
+            </div>
+            <div class="mini">
+              <h3>Viagens</h3>
+              <strong>128</strong>
+            </div>
+            <div class="mini">
+              <h3>Emergência</h3>
+              <strong>Pronto</strong>
+            </div>
+            <div class="mini">
+              <h3>Localização</h3>
+              <strong id="gpsText">GPS OK</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Ações rápidas</h3>
+          <div class="actions">
+            <button class="action-btn primary" onclick="openScreen('map')">Abrir mapa</button>
+            <button class="action-btn secondary" onclick="shareCurrentLocation()">Compartilhar localização</button>
+            <button class="action-btn warn" onclick="showAlert('Modo acompanhante ativado.')">Modo família</button>
+            <button class="action-btn danger" onclick="emergencyAction()">SOS emergência</button>
+          </div>
+          <div class="status" id="homeStatus">Sistema pronto.</div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Recursos do app</h3>
+          <div class="list">
+            <div class="item">
+              <div class="item-top">
+                <h4>Rastreamento em tempo real</h4>
+                <span class="tag tag-ok">Ativo</span>
+              </div>
+              <p>Visualize o ponto atual do motorista no mapa com atualização de localização.</p>
+            </div>
+
+            <div class="item">
+              <div class="item-top">
+                <h4>Botão de emergência</h4>
+                <span class="tag tag-danger">SOS</span>
+              </div>
+              <p>Permite acionar alerta rápido com compartilhamento de coordenadas.</p>
+            </div>
+
+            <div class="item">
+              <div class="item-top">
+                <h4>Compartilhamento de trajeto</h4>
+                <span class="tag tag-warn">Link</span>
+              </div>
+              <p>Gere um link do Google Maps com sua posição atual para enviar à família.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-map">
+        <div class="card map-card">
+          <div id="map"></div>
+          <div class="map-tools">
+            <button class="btn primary" onclick="getCurrentLocation()">Atualizar localização</button>
+            <button class="btn secondary" onclick="shareCurrentLocation()">Gerar link</button>
+            <button class="btn danger" onclick="emergencyAction()">SOS</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Status do mapa</h3>
+          <div class="status" id="mapStatus">Mapa carregado. Toque em “Atualizar localização”.</div>
+          <div class="pill-row">
+            <div class="pill" id="latText">Latitude: --</div>
+            <div class="pill" id="lngText">Longitude: --</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Link compartilhável</h3>
+          <div class="status" id="shareBox">Nenhum link gerado ainda.</div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-security">
+        <div class="card">
+          <h3 class="section-title">Segurança do motorista</h3>
+          <div class="actions">
+            <button class="action-btn ok" onclick="showAlert('Monitoramento de corrida ativado.')">Iniciar monitoramento</button>
+            <button class="action-btn warn" onclick="showAlert('Contato de confiança avisado.')">Avisar contato</button>
+            <button class="action-btn secondary" onclick="showAlert('Rota salva com sucesso.')">Salvar rota</button>
+            <button class="action-btn danger" onclick="emergencyAction()">Acionar SOS</button>
+          </div>
+          <div class="status" id="securityStatus">Todos os sistemas prontos.</div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Contatos protegidos</h3>
+          <div class="list">
+            <div class="item">
+              <div class="item-top">
+                <h4>Contato principal</h4>
+                <span class="tag tag-ok">Ativo</span>
+              </div>
+              <p>Esposa / Família — receberá link da localização quando necessário.</p>
+            </div>
+            <div class="item">
+              <div class="item-top">
+                <h4>Última corrida salva</h4>
+                <span class="tag tag-warn">Backup</span>
+              </div>
+              <p>As informações da viagem podem ser registradas localmente no aparelho.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-profile">
+        <div class="card">
+          <div class="profile-head">
+            <div class="avatar">M</div>
+            <div>
+              <h2 id="profileName">Motorista</h2>
+              <p>Perfil do usuário e configurações principais</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Editar perfil</h3>
+
+          <div class="field">
+            <label class="label" for="editName">Nome</label>
+            <input class="input" id="editName" type="text" placeholder="Digite seu nome" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="editPhone">Telefone</label>
+            <input class="input" id="editPhone" type="text" placeholder="(91) 00000-0000" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="editPlate">Veículo / Placa</label>
+            <input class="input" id="editPlate" type="text" placeholder="Ex: ABC1D23" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="editNote">Observações</label>
+            <textarea id="editNote" placeholder="Informações importantes para sua segurança"></textarea>
+          </div>
+
+          <button class="btn primary" onclick="saveProfile()">Salvar perfil</button>
+          <div class="status" id="profileStatus">Nenhuma alteração salva ainda.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-screen="home" onclick="openScreen('home')">Início</button>
+    <button class="nav-btn" data-screen="map" onclick="openScreen('map')">Mapa</button>
+    <button class="nav-btn" data-screen="security" onclick="openScreen('security')">Segurança</button>
+    <button class="nav-btn" data-screen="profile" onclick="openScreen('profile')">Perfil</button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let map;
+    let marker;
+    let currentLat = null;
+    let currentLng = null;
+
+    function initMap() {
+      map = L.map('map').setView([-1.4558, -48.4902], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      marker = L.marker([-1.4558, -48.4902]).addTo(map)
+        .bindPopup('Motorista Seguro Pro')
+        .openPopup();
+    }
+
+    function openScreen(screenName) {
+      document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+      });
+
+      document.getElementById('screen-' + screenName).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.screen === screenName) {
+          btn.classList.add('active');
+        }
+      });
+
+      if (screenName === 'map' && map) {
+        setTimeout(() => map.invalidateSize(), 200);
+      }
+    }
+
+    function updateCoordsUI(lat, lng) {
+      document.getElementById('latText').textContent = 'Latitude: ' + lat.toFixed(6);
+      document.getElementById('lngText').textContent = 'Longitude: ' + lng.toFixed(6);
+      document.getElementById('gpsText').textContent = 'GPS ativo';
+      document.getElementById('mapStatus').textContent = 'Localização atualizada com sucesso.';
+      document.getElementById('homeStatus').textContent = 'Sua posição foi atualizada.';
+    }
+
+    function getCurrentLocation() {
+      if (!navigator.geolocation) {
+        alert('Geolocalização não é suportada neste dispositivo.');
+        return;
+      }
+
+      document.getElementById('mapStatus').textContent = 'Obtendo localização...';
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          currentLat = position.coords.latitude;
+          currentLng = position.coords.longitude;
+
+          if (marker) {
+            marker.setLatLng([currentLat, currentLng])
+              .bindPopup('Você está aqui')
+              .openPopup();
+          }
+
+          if (map) {
+            map.setView([currentLat, currentLng], 16);
+          }
+
+          updateCoordsUI(currentLat, currentLng);
+        },
+        () => {
+          alert('Não foi possível obter sua localização.');
+          document.getElementById('mapStatus').textContent = 'Falha ao obter localização.';
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function shareCurrentLocation() {
+      if (currentLat === null || currentLng === null) {
+        getCurrentLocation();
+
+        setTimeout(() => {
+          if (currentLat !== null && currentLng !== null) {
+            createShareLink();
+          }
+        }, 2500);
+        return;
+      }
+
+      createShareLink();
+    }
+
+    function createShareLink() {
+      const link = `https://www.google.com/maps?q=${currentLat},${currentLng}`;
+      const html = `Link gerado:<br><a class="share-link" href="${link}" target="_blank">${link}</a>`;
+      document.getElementById('shareBox').innerHTML = html;
+      document.getElementById('homeStatus').textContent = 'Link da localização gerado.';
+
+      if (navigator.share) {
+        navigator.share({
+          title: 'Minha localização',
+          text: 'Acompanhe minha localização em tempo real:',
+          url: link
+        }).catch(() => {});
+      } else {
+        alert('Link gerado com sucesso para compartilhar.');
+      }
+    }
+
+    function emergencyAction() {
+      const mensagem = 'EMERGÊNCIA acionada. Sua localização será usada para compartilhamento.';
+
+      if (!navigator.geolocation) {
+        alert(mensagem);
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          currentLat = position.coords.latitude;
+          currentLng = position.coords.longitude;
+          const link = `https://www.google.com/maps?q=${currentLat},${currentLng}`;
+
+          document.getElementById('securityStatus').textContent = 'SOS acionado com localização atual.';
+          document.getElementById('homeStatus').textContent = 'SOS ativado.';
+          document.getElementById('shareBox').innerHTML =
+            `SOS enviado com localização:<br><a class="share-link" href="${link}" target="_blank">${link}</a>`;
+
+          if (navigator.share) {
+            navigator.share({
+              title: 'SOS Motorista Seguro Pro',
+              text: 'Estou em emergência. Minha localização:',
+              url: link
+            }).catch(() => {
+              alert('SOS acionado. Compartilhe o link manualmente.');
+            });
+          } else {
+            alert('SOS acionado. Compartilhe sua localização: ' + link);
+          }
+        },
+        () => {
+          alert('Não foi possível obter sua localização para a emergência.');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function saveProfile() {
+      const nome = document.getElementById('editName').value.trim() || 'Motorista';
+      const telefone = document.getElementById('editPhone').value.trim();
+      const placa = document.getElementById('editPlate').value.trim();
+      const nota = document.getElementById('editNote').value.trim();
+
+      document.getElementById('profileName').textContent = nome;
+      document.getElementById('profileStatus').textContent =
+        'Perfil salvo com sucesso.' +
+        (telefone ? ' Telefone: ' + telefone + '.' : '') +
+        (placa ? ' Placa: ' + placa + '.' : '') +
+        (nota ? ' Observação registrada.' : '');
+
+      localStorage.setItem('msp_nome', nome);
+      localStorage.setItem('msp_telefone', telefone);
+      localStorage.setItem('msp_placa', placa);
+      localStorage.setItem('msp_nota', nota);
+    }
+
+    function loadProfile() {
+      const nome = localStorage.getItem('msp_nome') || 'Motorista';
+      const telefone = localStorage.getItem('msp_telefone') || '';
+      const placa = localStorage.getItem('msp_placa') || '';
+      const nota = localStorage.getItem('msp_nota') || '';
+
+      document.getElementById('profileName').textContent = nome;
+      document.getElementById('editName').value = nome;
+      document.getElementById('editPhone').value = telefone;
+      document.getElementById('editPlate').value = placa;
+      document.getElementById('editNote').value = nota;
+    }
+
+    function showAlert(texto) {
+      alert(texto);
+    }
+
+    window.addEventListener('load', () => {
+      initMap();
+      loadProfile();
+    });
+  </script>
+</body>
+</html>
